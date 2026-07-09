@@ -2,9 +2,9 @@
 [![crates.io](https://img.shields.io/crates/v/julian_day_converter.svg)](https://crates.io/crates/julian_day_converter)
 [![docs.rs](https://docs.rs/julian_day_converter/badge.svg)](https://docs.rs/julian_day_converter)
 
-# Julian Day Compatibility Methods for Chrono
+# Julian Date Compatibility Methods for Chrono
 
-This library provides compatibility with astronomical applications that use Julian Days as 64-bit floats. A *Julian Day* represents the number of days since the beginning of the Julian period, which started at 12 noon on November 24, 4713 BCE (-4713-11-24T12:00:00 UTC). Julian Days facilitate calculations over extended periods and should not be confused with the Julian Calendar, which affects leap year rules.
+This library provides compatibility with astronomical applications that use Julian Dates as 64-bit floats. A *Julian Date* (JD) is the Julian Day Number plus the fraction of a day elapsed since the preceding noon UT, referenced from the start of the Julian period at 12 noon on November 24, 4713 BCE (-4713-11-24T12:00:00 UTC). Julian Dates facilitate calculations over extended periods and should not be confused with the Julian Calendar, which affects leap year rules.
 
 This crate adds two traits to supplement Rust's standard datetime crate, Chrono, as well as four standalone functions to convert directly to and from Unix timestamps. All date-time values are in UTC but can be converted to a timezone-aware *chrono::DateTime*.
 
@@ -109,6 +109,9 @@ fn main() {
 ---
 
 ### Release Notes
+### 0.4.6
+Switched to MIT license.
+
 #### 0.4.5 
 In the core `julian_day_to_unix_millis` and `julian_day_to_unixtime` functions,  `.round()` is applied before casting `f64` to `i64` to minimise floating-point truncation errors during repeated float/integer casts.
 `DateRangeConversionError` now implements `fmt` and `julian_day_to_datetime` validates the minimum and maximum bounds within a range. 
