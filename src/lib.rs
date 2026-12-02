@@ -179,10 +179,9 @@ impl WeekdayIndex for NaiveDateTime {
 /// This is zero-based, where Sunday = 0, Monday = 1, ..., Saturday = 6
 pub fn julian_day_to_weekday_index(jd: f64, offset_secs: i32) -> u8 {
     let ref_jd = jd + (offset_secs as f64 / 86400.0);
-    let days_since_1970 = ref_jd - JULIAN_DAY_UNIX_EPOCH_DAYS;
-    let ds = (days_since_1970 as u64) % 7;
-    let days_since_index = if ds < 7 { ds as u8 } else { 0u8 };
-    (days_since_index + JULIAN_DAY_UNIX_EPOCH_WEEKDAY) % 7
+    // Whole days since the epoch, counted down as well as up: dates before 1970 are negative
+    let days_since_1970 = (ref_jd - JULIAN_DAY_UNIX_EPOCH_DAYS).floor();
+    (days_since_1970 + JULIAN_DAY_UNIX_EPOCH_WEEKDAY as f64).rem_euclid(7.0) as u8
 }
 
 /// Return the weekday number (Mon = 1 to Sun = 7) in a timezone-neutral context

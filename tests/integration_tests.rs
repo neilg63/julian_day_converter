@@ -32,7 +32,7 @@ fn test_parse_from_str() {
     // Test parsing from string to NaiveDateTime and conversion to Julian Day
     let historic_time_str = "04/11/1877 18:00";
     let target_julian_day = 2406928.25;
-    let result = NaiveDateTime::parse_from_str(&historic_time_str, "%d/%m/%Y %H:%M");
+    let result = NaiveDateTime::parse_from_str(historic_time_str, "%d/%m/%Y %H:%M");
     assert_eq!(result.unwrap().to_jd(), target_julian_day);
 }
 
@@ -121,7 +121,7 @@ fn test_weekday_index() {
     );
     let expected_weekday_index = 0; // Sunday = 0
     let datetime_utc = "2022-09-04T18:00:00"; // Sunday
-    let dt = NaiveDateTime::from_str(str::trim(&datetime_utc)).unwrap_or(incorrect_datetime);
+    let dt = NaiveDateTime::from_str(str::trim(datetime_utc)).unwrap_or(incorrect_datetime);
     // Default to UTC
     assert_eq!(dt.weekday_index(0), expected_weekday_index);
     // Should be the next day at UTC+10 (e.g. Australia)
@@ -138,6 +138,37 @@ fn test_weekday_index() {
 }
 
 #[test]
+fn test_weekday_index_before_1970() {
+    // Dates before the Unix epoch, each checked against chrono's own weekday (%w: Sunday = 0)
+    let samples = [
+        ("1969-12-31T12:00:00", 3), // Wednesday, the day before the epoch
+        ("1969-12-28T12:00:00", 0), // Sunday
+        ("1966-07-18T15:00:00", 1), // Monday
+        ("1900-01-01T00:00:00", 1), // Monday
+        ("1815-06-18T11:30:00", 0), // Sunday
+        ("1600-02-29T06:00:00", 2), // Tuesday
+    ];
+    for (datetime_utc, expected_weekday_index) in samples {
+        let dt = NaiveDateTime::from_str(datetime_utc).unwrap();
+        assert_eq!(dt.format("%w").to_string().parse::<u8>().unwrap(), expected_weekday_index, "{datetime_utc}: sample");
+        assert_eq!(dt.weekday_index(0), expected_weekday_index, "{datetime_utc}: weekday_index");
+        let iso_weekday_number = if expected_weekday_index == 0 { 7 } else { expected_weekday_index };
+        assert_eq!(dt.weekday_number(0), iso_weekday_number, "{datetime_utc}: weekday_number");
+        assert_eq!(julian_day_to_weekday_index(dt.to_jd(), 0), expected_weekday_index, "{datetime_utc}: from the Julian Day");
+    }
+
+    // The offset moves the local date across midnight before 1970 too
+    let dt = NaiveDateTime::from_str("1966-07-18T15:00:00").unwrap(); // Monday afternoon UTC
+    assert_eq!(dt.weekday_index(36000), 2); // Tuesday at UTC+10
+    assert_eq!(dt.weekday_index(-57600), 0); // still Sunday at UTC-16
+
+    // Either side of midnight at the start of the epoch
+    let before = NaiveDateTime::from_str("1969-12-31T23:59:59").unwrap();
+    let after = NaiveDateTime::from_str("1970-01-01T00:00:00").unwrap();
+    assert_eq!((before.weekday_index(0), after.weekday_index(0)), (3, 4));
+}
+
+#[test]
 fn test_year_range_with_i64_timestamps() {
     // Test conversion of maximum and minimum i64 timestamps to Julian Days and year ranges
     let max_i64 = i64::MAX;
@@ -149,14 +180,14 @@ fn test_year_range_with_i64_timestamps() {
     let julian_i64_min = unix_millis_to_julian_day(min_i64);
     let min_years = julian_i64_min / 365.25;
 
-    assert!(max_years >= 292_277_704.5 && max_years <= 292_277_705.5);
-    assert!(min_years >= -292_264_341.5 && min_years <= -292_264_340.5);
+    assert!((292_277_704.5..=292_277_705.5).contains(&max_years));
+    assert!((-292_264_341.5..=-292_264_340.5).contains(&min_years));
 }
 
 #[test]
 fn test_milliseconds() {
     // Test formatting of Julian Day to ISO 8601 string with milliseconds and timezone suffix
-    let jd = 2499827.2939383729278;
+    let jd = 2_499_827.293_938_372_7;
     let iso_8601with_millis_and_tz_format = "%Y-%m-%dT%H:%M:%S%.3fZ";
 
     // Format with milliseconds and Z timezone suffix compatible with JavaScript Date object constructors
@@ -173,9 +204,9 @@ fn test_milliseconds() {
         .collect::<Vec<char>>();
     assert!(
         last_five_chars[0] == '.'
-            && last_five_chars[1].is_digit(10)
-            && last_five_chars[2].is_digit(10)
-            && last_five_chars[3].is_digit(10)
+            && last_five_chars[1].is_ascii_digit()
+            && last_five_chars[2].is_ascii_digit()
+            && last_five_chars[3].is_ascii_digit()
             && last_five_chars[4] == 'Z'
     );
 
