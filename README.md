@@ -6,7 +6,7 @@
 
 This library provides compatibility with astronomical applications that use Julian Dates as 64-bit floats. A *Julian Date* (JD) is the Julian Day Number plus the fraction of a day elapsed since the preceding noon UT, referenced from the start of the Julian period at 12 noon on 24th November, 4713 BCE (-4713-11-24T12:00:00 UTC). Julian Dates facilitate calculations over extended periods and should not be confused with the Julian Calendar, which affects leap year rules.
 
-This crate adds two traits to supplement Rust's standard datetime crate, Chrono, as well as four standalone functions to convert directly to and from Unix timestamps. All date-time values are in UTC but can be converted to a timezone-aware *chrono::DateTime*.
+This crate adds three traits to supplement Rust's standard datetime crate, Chrono, as well as four standalone functions to convert directly to and from Unix timestamps. All date-time values are in UTC but can be converted to a timezone-aware *chrono::DateTime*.
 
 Please note that Julian Day values as 64-bit floats are always rounded to the nearest millisecond with *chrono::NaiveDateTime*. Prior to version 0.4.3, they were rounded to the nearest second. 
 
@@ -41,6 +41,21 @@ Converts a valid Julian Day within a range of -9999-01-01 to 9999-12-31 to Naive
 These methods convert to and from Julian day values to millisecond precision.
 
 NB: Prior to version 0.4.3, all values were rounded to exact seconds.
+
+### ToJulianDay
+- `to_jd(&self) -> f64`
+
+Implemented for `chrono::DateTime` in any time zone (`Utc`, `FixedOffset`, `Local` and others), so a timezone-aware value converts directly. A Julian Day is always in UTC, so the same instant gives the same result however it is expressed: `18:23:31+05:30` and `12:53:31Z` are one Julian Day.
+
+```rust
+use chrono::DateTime;
+use julian_day_converter::*;
+
+let local = DateTime::parse_from_rfc3339("2023-11-08T18:23:31+05:30").unwrap();
+let jd = local.to_jd();
+```
+
+To go the other way, convert to `NaiveDateTime` and attach the time zone with Chrono: `NaiveDateTime::from_jd(jd)` gives the UTC date-time, `.and_utc()` makes it a `DateTime<Utc>`, and `.with_timezone(&tz)` expresses it in any other zone.
 
 ### WeekdayIndex
 - `weekday_index(&self, offset_secs: i32) -> u8`
@@ -109,6 +124,11 @@ fn main() {
 ---
 
 ### Release Notes
+#### 0.4.7
+- **Bug fix:** `julian_day_to_weekday_index`, and with it `weekday_index()` and `weekday_number()`, returned Thursday for every date before 1970. They are now correct for any date. Results from 1970 onwards are unchanged.
+- The minimum Chrono version is now 0.4.32, the first with `DateTime::from_timestamp_millis`, which this crate has used since 0.4.3. The manifest previously allowed 0.4.31, which does not compile.
+- New `ToJulianDay` trait: `to_jd()` for `chrono::DateTime` in any time zone. The existing `JulianDay` and `WeekdayIndex` traits are unchanged.
+
 ### 0.4.6
 Switched to MIT license.
 

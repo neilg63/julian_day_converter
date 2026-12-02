@@ -11,8 +11,8 @@ license = "MIT"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-chrono = { version = "^0.4.31", default-features = false }
+chrono = { version = "^0.4.32", default-features = false }
 
 [dev-dependencies]
-chrono = { version = "^0.4.31", features = ["std"] }
+chrono = { version = "^0.4.32", features = ["std"] }
 

@@ -1,4 +1,4 @@
-use chrono::{DateTime, NaiveDateTime};
+use chrono::{DateTime, NaiveDateTime, TimeZone};
 use std::fmt;
 
 /// Public constant that may be useful to library users
@@ -146,6 +146,35 @@ impl JulianDay for NaiveDateTime {
     /// ```
     fn from_jd(jd: f64) -> Option<Self> {
         julian_day_to_datetime(jd).ok()
+    }
+}
+
+/// Julian Day conversion for a timezone-aware date-time.
+/// It is implemented for chrono::DateTime in any time zone (Utc, FixedOffset, Local etc.).
+/// A Julian Day is always in UTC, so the time zone or offset never changes the result:
+/// the same instant gives the same Julian Day however it is expressed.
+pub trait ToJulianDay {
+    /// Convert a timezone-aware date-time to a Julian Day as f64
+    fn to_jd(&self) -> f64;
+}
+
+impl<Tz: TimeZone> ToJulianDay for DateTime<Tz> {
+    /// Convert a timezone-aware datetime object to a Julian day as a 64-bit float,
+    /// to millisecond precision
+    ///
+    /// ## Example:
+    /// ```
+    /// use chrono::{DateTime, FixedOffset, Utc};
+    /// use julian_day_converter::*;
+    ///
+    /// let local = DateTime::parse_from_rfc3339("2023-11-08T18:23:31+05:30").unwrap();
+    /// let utc: DateTime<Utc> = local.with_timezone(&Utc);
+    /// // 18:23:31 at +05:30 is 12:53:31 UTC: one instant, one Julian Day
+    /// assert_eq!(local.to_jd(), utc.to_jd());
+    /// assert_eq!(local.to_jd(), utc.naive_utc().to_jd());
+    /// ```
+    fn to_jd(&self) -> f64 {
+        unix_millis_to_julian_day(self.timestamp_millis())
     }
 }
 

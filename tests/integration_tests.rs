@@ -1,6 +1,6 @@
 use std::str::FromStr;
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
+use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
 use julian_day_converter::*;
 
 #[cfg(test)]
@@ -213,4 +213,33 @@ fn test_milliseconds() {
     // Check that the milliseconds are not all zeros
     let millis_slice = last_five_chars[1..4].iter().collect::<String>();
     assert_ne!(millis_slice, "000");
+}
+
+#[test]
+fn test_datetime_to_jd_in_any_time_zone() {
+    // 1876-09-25T15:45:00 UTC as a naive value, as UTC and at two fixed offsets
+    let naive = NaiveDateTime::from_str("1876-09-25T15:45:00").unwrap();
+    let expected_jd = naive.to_jd();
+    let utc: DateTime<Utc> = naive.and_utc();
+    assert_eq!(utc.to_jd(), expected_jd);
+
+    // The same instant expressed five and a half hours east and eight hours west
+    let east = utc.with_timezone(&FixedOffset::east_opt(19_800).unwrap());
+    let west = utc.with_timezone(&FixedOffset::west_opt(28_800).unwrap());
+    assert_eq!(east.format("%Y-%m-%dT%H:%M:%S").to_string(), "1876-09-25T21:15:00");
+    assert_eq!(west.format("%Y-%m-%dT%H:%M:%S").to_string(), "1876-09-25T07:45:00");
+    assert_eq!(east.to_jd(), expected_jd);
+    assert_eq!(west.to_jd(), expected_jd);
+    // The local clock time read as if it were UTC would be wrong by the offset
+    assert!((east.naive_local().to_jd() - expected_jd - 5.5 / 24.0).abs() < 1e-8);
+
+    // Parsed with an offset, and built in a time zone
+    let parsed = DateTime::parse_from_rfc3339("2023-11-08T18:23:31.250+05:30").unwrap();
+    let same_utc = DateTime::parse_from_rfc3339("2023-11-08T12:53:31.250Z").unwrap().with_timezone(&Utc);
+    assert_eq!(parsed.to_jd(), same_utc.to_jd());
+
+    // The Unix epoch, and the way back through NaiveDateTime
+    let epoch = Utc.with_ymd_and_hms(1970, 1, 1, 0, 0, 0).unwrap();
+    assert_eq!(epoch.to_jd(), JULIAN_DAY_UNIX_EPOCH_DAYS);
+    assert_eq!(NaiveDateTime::from_jd(utc.to_jd()).map(|n| n.and_utc()), Some(utc));
 }
